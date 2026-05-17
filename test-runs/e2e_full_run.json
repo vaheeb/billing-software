@@ -1,0 +1,1034 @@
+﻿[
+    {
+        "Name":  "health",
+        "Method":  "GET",
+        "Path":  "/health",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: super",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: owner",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: cashier",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: bad pwd -\u003e 401",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  401,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: super",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: owner",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: cashier",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: no token -\u003e 401",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  401,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "auth/refresh: rotate",
+        "Method":  "POST",
+        "Path":  "/auth/refresh",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "auth/refresh: REPLAY of original -\u003e 401",
+        "Method":  "POST",
+        "Path":  "/auth/refresh",
+        "Status":  401,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: owner (re-after-replay)",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform stats",
+        "Method":  "GET",
+        "Path":  "/platform/stats",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform shops",
+        "Method":  "GET",
+        "Path":  "/platform/shops",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform admins",
+        "Method":  "GET",
+        "Path":  "/platform/admins",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform settings GET",
+        "Method":  "GET",
+        "Path":  "/platform/settings",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "owner -\u003e /platform/stats -\u003e 403",
+        "Method":  "GET",
+        "Path":  "/platform/stats",
+        "Status":  403,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e /platform/shops -\u003e 403",
+        "Method":  "GET",
+        "Path":  "/platform/shops",
+        "Status":  403,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /my-shop",
+        "Method":  "GET",
+        "Path":  "/my-shop",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /branches",
+        "Method":  "GET",
+        "Path":  "/branches",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /branches (create 2nd)",
+        "Method":  "POST",
+        "Path":  "/branches",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /branches/:id (rename)",
+        "Method":  "PATCH",
+        "Path":  "/branches/01KQ7N01Z6QQZXZWZKM9AEXNZ9",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /branches/:id/set-main",
+        "Method":  "POST",
+        "Path":  "/branches/01KQ7N01Z6QQZXZWZKM9AEXNZ9/set-main",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /branches/:id/set-main (revert)",
+        "Method":  "POST",
+        "Path":  "/branches/01KPV2YP0T1F7QXDP2QV5XZ9A1/set-main",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "DELETE /branches/:id",
+        "Method":  "DELETE",
+        "Path":  "/branches/01KQ7N01Z6QQZXZWZKM9AEXNZ9",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /roles",
+        "Method":  "GET",
+        "Path":  "/roles",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /roles/with-counts",
+        "Method":  "GET",
+        "Path":  "/roles/with-counts",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /permissions-catalog",
+        "Method":  "GET",
+        "Path":  "/permissions-catalog",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /roles (custom)",
+        "Method":  "POST",
+        "Path":  "/roles",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /roles/:id",
+        "Method":  "PATCH",
+        "Path":  "/roles/01KQ7N028T7GWX0MAVTB8M31GQ",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "DELETE /roles/:id",
+        "Method":  "DELETE",
+        "Path":  "/roles/01KQ7N028T7GWX0MAVTB8M31GQ",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "DELETE Owner role -\u003e 400",
+        "Method":  "DELETE",
+        "Path":  "/roles/01KPV2YP1HJCWZJDGN4PYQ50DC",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /staff",
+        "Method":  "GET",
+        "Path":  "/staff",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /staff (create)",
+        "Method":  "POST",
+        "Path":  "/staff",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /staff/:id (disable)",
+        "Method":  "PATCH",
+        "Path":  "/staff/01KQ7N02D3F8NS4CPRRWH1AW6S",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /staff/:id (re-enable)",
+        "Method":  "PATCH",
+        "Path":  "/staff/01KQ7N02D3F8NS4CPRRWH1AW6S",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /staff/:id/salary-payments (empty)",
+        "Method":  "GET",
+        "Path":  "/staff/01KQ7N02D3F8NS4CPRRWH1AW6S/salary-payments",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /staff/:id/salary-payments",
+        "Method":  "POST",
+        "Path":  "/staff/01KQ7N02D3F8NS4CPRRWH1AW6S/salary-payments",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST 2nd salary payment",
+        "Method":  "POST",
+        "Path":  "/staff/01KQ7N02D3F8NS4CPRRWH1AW6S/salary-payments",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /attendance/me/today (cashier)",
+        "Method":  "GET",
+        "Path":  "/attendance/me/today",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /attendance/check-in DUPLICATE -\u003e 409",
+        "Method":  "POST",
+        "Path":  "/attendance/check-in",
+        "Status":  409,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /attendance/check-out DUPLICATE -\u003e 4xx",
+        "Method":  "POST",
+        "Path":  "/attendance/check-out",
+        "Status":  409,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /attendance/me (cashier)",
+        "Method":  "GET",
+        "Path":  "/attendance/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /attendance (owner, all team)",
+        "Method":  "GET",
+        "Path":  "/attendance",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /attendance (cashier) -\u003e 403",
+        "Method":  "GET",
+        "Path":  "/attendance",
+        "Status":  403,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /leaves/me (cashier)",
+        "Method":  "GET",
+        "Path":  "/leaves/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /leaves (cashier requests)",
+        "Method":  "POST",
+        "Path":  "/leaves",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /leaves (owner sees all)",
+        "Method":  "GET",
+        "Path":  "/leaves",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /leaves/:id/review (owner approves)",
+        "Method":  "PATCH",
+        "Path":  "/leaves/01KQ7N02PZ6XNXF7S0NW52FTE5/review",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /leaves (2nd will cancel)",
+        "Method":  "POST",
+        "Path":  "/leaves",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /leaves/:id/cancel (cashier cancels own)",
+        "Method":  "POST",
+        "Path":  "/leaves/01KQ7N02TE9BKSFYPW574RF0QP/cancel",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /leaves (cashier) -\u003e 403",
+        "Method":  "GET",
+        "Path":  "/leaves",
+        "Status":  403,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /customers",
+        "Method":  "GET",
+        "Path":  "/customers",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /customers",
+        "Method":  "POST",
+        "Path":  "/customers",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /customers DUPLICATE -\u003e 200 existed",
+        "Method":  "POST",
+        "Path":  "/customers",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /customers/:id",
+        "Method":  "PATCH",
+        "Path":  "/customers/01KQ7N02XVGE4N6YENH3KE8FFZ",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /customers/:id (with invoices)",
+        "Method":  "GET",
+        "Path":  "/customers/01KQ7N02XVGE4N6YENH3KE8FFZ",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /products",
+        "Method":  "GET",
+        "Path":  "/products",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products",
+        "Method":  "POST",
+        "Path":  "/products",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products DUPLICATE sku -\u003e 409",
+        "Method":  "POST",
+        "Path":  "/products",
+        "Status":  409,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /products/:id",
+        "Method":  "PATCH",
+        "Path":  "/products/01KQ7N033GKM78C4F996BTP5EH",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products/:id/stock-adjust (+10)",
+        "Method":  "POST",
+        "Path":  "/products/01KQ7N033GKM78C4F996BTP5EH/stock-adjust",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products/:id/stock-adjust on serialized -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/stock-adjust",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products/:id/units (phone unit)",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /products/:id/units DUPLICATE imei -\u003e 409",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  409,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /products/:id/units/:unitId",
+        "Method":  "PATCH",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units/01KQ7N0385H3A4PQEF85Y0DSA1",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /products/:id/units (in-stock)",
+        "Method":  "GET",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /products/:id/all-units",
+        "Method":  "GET",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/all-units",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /suppliers",
+        "Method":  "GET",
+        "Path":  "/suppliers",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /suppliers",
+        "Method":  "POST",
+        "Path":  "/suppliers",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /suppliers/:id",
+        "Method":  "PATCH",
+        "Path":  "/suppliers/01KQ7N03E3D29MGXZ1PVVX5DS2",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /purchases",
+        "Method":  "POST",
+        "Path":  "/purchases",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /suppliers/:id/ledger",
+        "Method":  "GET",
+        "Path":  "/suppliers/01KQ7N03E3D29MGXZ1PVVX5DS2/ledger",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /supplier-payments",
+        "Method":  "POST",
+        "Path":  "/supplier-payments",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /invoices (with customer + warranty)",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /invoices/:id (full)",
+        "Method":  "GET",
+        "Path":  "/invoices/01KQ7N03P9RHXNAQQK55M379GW",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /invoices/:id/returnable",
+        "Method":  "GET",
+        "Path":  "/invoices/01KQ7N03P9RHXNAQQK55M379GW/returnable",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /invoices over-discount -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /invoices empty lines -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /invoices fake phoneItemId -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /returns",
+        "Method":  "GET",
+        "Path":  "/returns",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /returns/lookup-invoice?q=...",
+        "Method":  "GET",
+        "Path":  "/returns/lookup-invoice?q=KCH01/26-27/0039",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /invoices/:id/returnable",
+        "Method":  "GET",
+        "Path":  "/invoices/01KQ7N03P9RHXNAQQK55M379GW/returnable",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "add unit for exchange",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /exchanges",
+        "Method":  "POST",
+        "Path":  "/exchanges",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /exchanges",
+        "Method":  "GET",
+        "Path":  "/exchanges",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /exchanges/:id",
+        "Method":  "GET",
+        "Path":  "/exchanges/01KQ7N040P03YYTZEJ3H1GQBZ6",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /exchanges dup-in-imei2 -\u003e 409",
+        "Method":  "POST",
+        "Path":  "/exchanges",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /used-intakes",
+        "Method":  "GET",
+        "Path":  "/used-intakes",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /used-intakes (PARTIAL)",
+        "Method":  "POST",
+        "Path":  "/used-intakes",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /used-intakes/:id/pay (final)",
+        "Method":  "POST",
+        "Path":  "/used-intakes/01KQ7N048S64612W5PSKNFQ7G2/pay",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /used-intakes/:id/pay OVERPAY -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/used-intakes/01KQ7N048S64612W5PSKNFQ7G2/pay",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /used-intakes/:id",
+        "Method":  "GET",
+        "Path":  "/used-intakes/01KQ7N048S64612W5PSKNFQ7G2",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /used-intakes?status=SETTLED",
+        "Method":  "GET",
+        "Path":  "/used-intakes?status=SETTLED",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /used-intakes dup-serialNo -\u003e 409",
+        "Method":  "POST",
+        "Path":  "/used-intakes",
+        "Status":  409,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /services",
+        "Method":  "GET",
+        "Path":  "/services",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /services",
+        "Method":  "POST",
+        "Path":  "/services",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /services/:id (IN_DIAGNOSIS)",
+        "Method":  "PATCH",
+        "Path":  "/services/01KQ7N04FM9AW94H0HGK79WQH3",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /services/:id (IN_REPAIR)",
+        "Method":  "PATCH",
+        "Path":  "/services/01KQ7N04FM9AW94H0HGK79WQH3",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /services/:id (READY_FOR_PICKUP)",
+        "Method":  "PATCH",
+        "Path":  "/services/01KQ7N04FM9AW94H0HGK79WQH3",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /services/:id (DELIVERED)",
+        "Method":  "PATCH",
+        "Path":  "/services/01KQ7N04FM9AW94H0HGK79WQH3",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /services/:id",
+        "Method":  "GET",
+        "Path":  "/services/01KQ7N04FM9AW94H0HGK79WQH3",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /stock-audits/today",
+        "Method":  "GET",
+        "Path":  "/stock-audits/today",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST scan on completed -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/stock-audits/01KQ73YAGGWJQVTZ6T7HXWQP5Z/scan",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST bulk-mark on completed -\u003e 400",
+        "Method":  "POST",
+        "Path":  "/stock-audits/01KQ73YAGGWJQVTZ6T7HXWQP5Z/bulk-mark",
+        "Status":  400,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /partners/outgoing",
+        "Method":  "GET",
+        "Path":  "/partners/outgoing",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /partners/incoming",
+        "Method":  "GET",
+        "Path":  "/partners/incoming",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /partners/lookup?phone=...",
+        "Method":  "GET",
+        "Path":  "/partners/lookup?phone=8888888888",
+        "Status":  404,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /expenses",
+        "Method":  "GET",
+        "Path":  "/expenses",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /expenses",
+        "Method":  "POST",
+        "Path":  "/expenses",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "DELETE /expenses/:id",
+        "Method":  "DELETE",
+        "Path":  "/expenses/01KQ7N04S9CXJAYNFS69QD53YE",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /incomes",
+        "Method":  "POST",
+        "Path":  "/incomes",
+        "Status":  201,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "DELETE /incomes/:id",
+        "Method":  "DELETE",
+        "Path":  "/incomes/01KQ7N04WJQ0QTZQFTBT5Y6NT6",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/summary?period=today",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=today",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/summary?period=7d",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=7d",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/summary?period=30d",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=30d",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/summary?period=mtd",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=mtd",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/summary?period=ytd",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=ytd",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/sales-by-day",
+        "Method":  "GET",
+        "Path":  "/reports/sales-by-day?period=30d",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /reports/top-products",
+        "Method":  "GET",
+        "Path":  "/reports/top-products?period=30d",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /shop/me (own profile name)",
+        "Method":  "PATCH",
+        "Path":  "/shop/me",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /my-shop (print + footer)",
+        "Method":  "PATCH",
+        "Path":  "/my-shop",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "GET /my-shop (verify saved)",
+        "Method":  "GET",
+        "Path":  "/my-shop",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "PATCH /my-shop (revert)",
+        "Method":  "PATCH",
+        "Path":  "/my-shop",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /shop/me/password (cashier change own)",
+        "Method":  "POST",
+        "Path":  "/shop/me/password",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /shop/me/password (cashier revert)",
+        "Method":  "POST",
+        "Path":  "/shop/me/password",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: throwaway",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /auth/logout (single device)",
+        "Method":  "POST",
+        "Path":  "/auth/logout",
+        "Status":  200,
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "POST /auth/refresh after logout -\u003e 401",
+        "Method":  "POST",
+        "Path":  "/auth/refresh",
+        "Status":  401,
+        "Result":  "PASS",
+        "Detail":  ""
+    }
+]

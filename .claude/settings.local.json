@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" status)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" branch -a)",
+      "Bash(ls \"D:\\\\Vybix\\\\Mobile Shops Billing\")",
+      "Bash(git -C \"D:\\\\Vybix\\\\Mobile Shops Billing\" status --short)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Mobile Shops Billing\" branch -a)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Mobile Shops Billing\" log --oneline -5)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Mobile Shops Billing\" check-ignore -v web mobile/node_modules postgres-data)",
+      "PowerShell(robocopy \"D:\\\\Vybix\\\\Mobile Shops Billing\" \"D:\\\\Vybix\\\\Repo\\\\billing-software\" /E /XD .git .claude node_modules postgres-data dist build .next .dart_tool .gradle Pods ephemeral \"mobile;C\" /XF .DS_Store /NFL /NDL /NJH /NJS /NC /NS)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" status --short)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" branch --show-current)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" status --ignored)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" add -A)",
+      "Bash(git -C \"D:\\\\Vybix\\\\Repo\\\\billing-software\" diff --cached --stat)"
+    ]
+  }
+}

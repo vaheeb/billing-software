@@ -1,0 +1,542 @@
+﻿[
+    {
+        "Name":  "health",
+        "Method":  "GET",
+        "Path":  "/health",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: super-admin",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: owner",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: cashier",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "login: wrong pwd (expect 401)",
+        "Method":  "POST",
+        "Path":  "/auth/login",
+        "Status":  401,
+        "Expected":  "401",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: super",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: owner",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: cashier",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "me: no token (expect 401)",
+        "Method":  "GET",
+        "Path":  "/me",
+        "Status":  401,
+        "Expected":  "401",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "auth refresh (owner)",
+        "Method":  "POST",
+        "Path":  "/auth/refresh",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform stats",
+        "Method":  "GET",
+        "Path":  "/platform/stats",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform shops list",
+        "Method":  "GET",
+        "Path":  "/platform/shops",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform admins list",
+        "Method":  "GET",
+        "Path":  "/platform/admins",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform settings GET",
+        "Method":  "GET",
+        "Path":  "/platform/settings",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "owner -\u003e /platform/stats (expect 403)",
+        "Method":  "GET",
+        "Path":  "/platform/stats",
+        "Status":  403,
+        "Expected":  "403",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e /platform/shops (expect 403)",
+        "Method":  "GET",
+        "Path":  "/platform/shops",
+        "Status":  403,
+        "Expected":  "403",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "my-shop",
+        "Method":  "GET",
+        "Path":  "/my-shop",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "branches list",
+        "Method":  "GET",
+        "Path":  "/branches",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "roles list",
+        "Method":  "GET",
+        "Path":  "/roles",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "roles with-counts",
+        "Method":  "GET",
+        "Path":  "/roles/with-counts",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "permissions catalog",
+        "Method":  "GET",
+        "Path":  "/permissions-catalog",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "staff list",
+        "Method":  "GET",
+        "Path":  "/staff",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "attendance: me/today (cashier)",
+        "Method":  "GET",
+        "Path":  "/attendance/me/today",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "leaves: me (cashier)",
+        "Method":  "GET",
+        "Path":  "/leaves/me",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "leaves: all (owner)",
+        "Method":  "GET",
+        "Path":  "/leaves",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "customers list",
+        "Method":  "GET",
+        "Path":  "/customers",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "customers create",
+        "Method":  "POST",
+        "Path":  "/customers",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "customers detail",
+        "Method":  "GET",
+        "Path":  "/customers/01KQ6GAB8QJGM0AEP33P090Z36",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "products list",
+        "Method":  "GET",
+        "Path":  "/products",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "add phone unit (POST /products/:id/units)",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "add 2nd phone unit (for exchange)",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "units in-stock",
+        "Method":  "GET",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/units",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "all units (any status)",
+        "Method":  "GET",
+        "Path":  "/products/01KPV2YP7VY3R2T40Y2WD7N1H5/all-units",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "stock-adjust accessory (+5)",
+        "Method":  "POST",
+        "Path":  "/products/01KPV2YP82Y6RAE20937TFB2T8/stock-adjust",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "create invoice (1 phone + 2 accessories)",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "invoices list",
+        "Method":  "GET",
+        "Path":  "/invoices",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "invoice detail",
+        "Method":  "GET",
+        "Path":  "/invoices/01KQ6GABH9WG4SH6X44GQBMANK",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "create exchange (old phone in + new phone out)",
+        "Method":  "POST",
+        "Path":  "/exchanges",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "exchanges list",
+        "Method":  "GET",
+        "Path":  "/exchanges",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "exchange detail",
+        "Method":  "GET",
+        "Path":  "/exchanges/01KQ6GABPDNGQ729DFRWQ4Y3YN",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "suppliers list",
+        "Method":  "GET",
+        "Path":  "/suppliers",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "create supplier",
+        "Method":  "POST",
+        "Path":  "/suppliers",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "supplier ledger",
+        "Method":  "GET",
+        "Path":  "/suppliers/01KQ6GABYP8ZQ1C1D3GRKH8HX9/ledger",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "partners outgoing",
+        "Method":  "GET",
+        "Path":  "/partners/outgoing",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "partners incoming",
+        "Method":  "GET",
+        "Path":  "/partners/incoming",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "expenses list",
+        "Method":  "GET",
+        "Path":  "/expenses",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "incomes list",
+        "Method":  "GET",
+        "Path":  "/incomes",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "create expense",
+        "Method":  "POST",
+        "Path":  "/expenses",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "create income",
+        "Method":  "POST",
+        "Path":  "/incomes",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "report summary today",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=today",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "report summary 30d",
+        "Method":  "GET",
+        "Path":  "/reports/summary?period=30d",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "report sales-by-day",
+        "Method":  "GET",
+        "Path":  "/reports/sales-by-day?period=30d",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "report top-products",
+        "Method":  "GET",
+        "Path":  "/reports/top-products?period=30d",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "stock-audit today",
+        "Method":  "GET",
+        "Path":  "/stock-audits/today",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e staff list (expect 403)",
+        "Method":  "GET",
+        "Path":  "/staff",
+        "Status":  403,
+        "Expected":  "403",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e roles (expect 403)",
+        "Method":  "GET",
+        "Path":  "/roles/with-counts",
+        "Status":  403,
+        "Expected":  "403",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e products (expect 200)",
+        "Method":  "GET",
+        "Path":  "/products",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e customers (expect 200)",
+        "Method":  "GET",
+        "Path":  "/customers",
+        "Status":  200,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e create invoice (expect 200/201)",
+        "Method":  "POST",
+        "Path":  "/invoices",
+        "Status":  201,
+        "Expected":  "200|201",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "cashier -\u003e create supplier (expect 403)",
+        "Method":  "POST",
+        "Path":  "/suppliers",
+        "Status":  403,
+        "Expected":  "403",
+        "Result":  "PASS",
+        "Detail":  ""
+    }
+]

@@ -1,0 +1,1661 @@
+// Vybix Mobile Shop POS — Prisma Schema
+// Multi-tenant: every shop-owned row carries shopId.
+// All IDs are ULIDs (generated client-side) to support offline creation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────────────────────────
+// PLATFORM SETTINGS (singleton)
+// ───────────────────────────────────────────────
+
+model PlatformSettings {
+  id             String   @id @default("singleton")
+  platformName   String   @default("Vybix POS")
+  supportEmail   String?
+  supportPhone   String?
+  supportWebsite String?
+  trialDays      Int      @default(14)
+  termsUrl       String?
+  privacyUrl     String?
+  updatedAt      DateTime @updatedAt
+  updatedById    String?
+}
+
+// ───────────────────────────────────────────────
+// PLATFORM LEVEL (Super Admin + Platform Admins)
+// ───────────────────────────────────────────────
+
+enum PlatformRole {
+  SUPER_ADMIN      // you — full control
+  PLATFORM_ADMIN   // your staff — onboard shops
+}
+
+model PlatformUser {
+  id           String       @id
+  email        String       @unique
+  phone        String?      @unique
+  name         String
+  passwordHash String
+  role         PlatformRole
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  createdById  String?
+  createdBy    PlatformUser? @relation("PlatformCreated", fields: [createdById], references: [id])
+  createdUsers PlatformUser[] @relation("PlatformCreated")
+  onboardedShops Shop[]
+}
+
+// ───────────────────────────────────────────────
+// TENANT: SHOP
+// ───────────────────────────────────────────────
+
+enum SubscriptionStatus {
+  FREE_TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+// What a shop primarily sells. Drives UI emphasis & default product categories.
+enum ShopType {
+  MOBILE
+  COMPUTER
+  BOTH
+}
+
+// Paper size for printed receipts / invoices.
+//   THERMAL_58 — small POS thermal (58mm wide, narrow)
+//   THERMAL_80 — most common POS thermal (80mm wide)
+//   A5         — half-page laser/inkjet (148×210 mm)
+//   A4         — full-page invoice (210×297 mm), used for B2B / GST records
+enum PrintSize {
+  THERMAL_58
+  THERMAL_80
+  A5
+  A4
+}
+
+// Receipt visual template. Each shop picks one and every print uses it.
+//   CLASSIC          — old-school register feel, monospace body
+//   MODERN_COMPACT   — sans-serif, gradient header band
+//   MINIMAL_MONO     — pure monospace, no graphics, fastest thermal print
+//   PREMIUM_BRANDED  — logo header + footer with shop info, A4-friendly
+//   DETAILED_GST     — full GST breakdown table, suited to B2B invoices
+enum PrintTemplate {
+  CLASSIC
+  MODERN_COMPACT
+  MINIMAL_MONO
+  PREMIUM_BRANDED
+  DETAILED_GST
+}
+
+model Shop {
+  id                 String             @id
+  name               String
+  logoUrl            String?            // public URL: "/uploads/shop-logos/<id>.png"
+  shopType           ShopType           @default(BOTH)
+  gstin              String?
+  ownerName          String
+  ownerPhone         String
+  ownerEmail         String?
+  addressLine        String?
+  city               String?
+  state              String             @default("Kerala")
+  pincode            String?
+  subscriptionStatus SubscriptionStatus @default(FREE_TRIAL)
+  subscriptionUntil  DateTime?
+
+  // ── GST behaviour ──
+  // When true (default) every invoice line picks up its product's
+  // taxRatePct and produces CGST/SGST rows. When false we force tax=0
+  // across the board — useful for unregistered/small shops that bill
+  // without GST. The Shop owner toggles this in Settings → GST.
+  gstEnabled         Boolean            @default(true)
+
+  // ── Receipt / invoice print preferences ──
+  // Owner picks one of the supported paper sizes and one of the templates
+  // in Settings → Print Setup. Used by every print/preview from the app.
+  printSize          PrintSize          @default(THERMAL_80)
+  printTemplate      PrintTemplate      @default(MODERN_COMPACT)
+  // Optional shop-wide footer line shown on every receipt
+  // (e.g. "Thank you. Goods once sold are not returnable.").
+  receiptFooter      String?
+
+  // ── Saved Windows printer names ──
+  // The owner picks installed printers in Settings → Receipts & Print.
+  // When set the desktop client routes prints straight to that printer
+  // (skipping the OS chooser dialog).  `thermalPrinterName` is used
+  // automatically whenever the active paper size is THERMAL_58 / 80.
+  defaultPrinterName String?
+  thermalPrinterName String?
+
+  // ── Owner-protection thresholds ──
+  // Any single invoice whose discount exceeds EITHER of these triggers
+  // an "UNUSUAL_DISCOUNT" ALERT row in ActivityLog. Owners tune these
+  // in Settings → Shop. Defaults err on the side of catching mischief.
+  unusualDiscountPct      Decimal? @default(15.0) @db.Decimal(6, 2)
+  unusualDiscountAmount   Decimal? @default(500.0) @db.Decimal(12, 2)
+
+  // ── Subscription / billing ──
+  // Plan + cycle drive feature gates and renewal math. During FREE_TRIAL
+  // the gate layer treats every shop as if they were on BUSINESS so they
+  // experience the full app; after trial expiry the literal `plan`
+  // applies. `planRenewsAt` is the next billing date. `planCredits` is
+  // the rolled-over ₹ kitty from downgrades + pro-rata credits, applied
+  // automatically on the next renewal charge.
+  plan              ShopPlan          @default(GROWTH)
+  whatsappAddon     WhatsAppAddon     @default(NONE)
+  billingCycle      BillingCycle      @default(MONTHLY)
+  planRenewsAt      DateTime?
+  planCredits       Decimal           @default(0) @db.Decimal(12, 2)
+
+  onboardedById      String?
+  onboardedBy        PlatformUser?      @relation(fields: [onboardedById], references: [id])
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  branches           Branch[]
+  users              User[]
+  roles              Role[]
+  products           Product[]
+  customers          Customer[]
+  invoices           Invoice[]
+  exchanges          Exchange[]
+  expenses           Expense[]
+  incomes            Income[]
+  attendances        Attendance[]
+  stockMovements     StockMovement[]
+  invoiceCounters    InvoiceCounter[]
+  leaveRequests      LeaveRequest[]
+  serviceJobs        ServiceJob[]
+  serviceCounters    ServiceCounter[]
+  stockAudits        StockAudit[]
+  partnersOwned      PartnerLink[]    @relation("StockSharedOut")
+  partnersViewing    PartnerLink[]    @relation("StockSharedIn")
+  suppliers          Supplier[]
+  purchases          Purchase[]
+  supplierPayments   SupplierPayment[]
+  salesReturns       SalesReturn[]
+  usedIntakes        UsedPhoneIntake[]
+  activityLogs       ActivityLog[]
+  whatsAppConfig     WhatsAppShopConfig?
+  whatsAppMessages   WhatsAppMessage[]
+  offer              ShopOffer?
+  billingPayments    BillingPayment[]
+}
+
+model Branch {
+  id        String   @id
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  code      String   // short code e.g. "KCH01"
+  address   String?
+  phone     String?
+  isMain    Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  invoices       Invoice[]
+  expenses       Expense[]
+  incomes        Income[]
+  attendances    Attendance[]
+  stockMovements StockMovement[]
+  invoiceCounters InvoiceCounter[]
+  stockByBranch  BranchStock[]
+  phoneItems     PhoneItem[]
+  serviceJobs    ServiceJob[]
+  serviceCounters ServiceCounter[]
+  stockAudits    StockAudit[]
+  purchases      Purchase[]
+  salesReturns   SalesReturn[]
+  usedIntakes    UsedPhoneIntake[]
+  activityLogs   ActivityLog[]
+
+  @@unique([shopId, code])
+}
+
+// ───────────────────────────────────────────────
+// USERS & PERMISSIONS (Shop level)
+// ───────────────────────────────────────────────
+
+enum ShopRoleType {
+  OWNER
+  MANAGER
+  CASHIER
+  STAFF
+  CUSTOM
+}
+
+model Role {
+  id          String       @id
+  shopId      String
+  shop        Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  type        ShopRoleType @default(CUSTOM)
+  permissions String[]     // e.g. ["invoice.create", "product.edit", "expense.view"]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  users User[]
+
+  @@unique([shopId, name])
+}
+
+model User {
+  id              String    @id
+  shopId          String
+  shop            Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  primaryBranchId String?
+  primaryBranch   Branch?   @relation(fields: [primaryBranchId], references: [id])
+  roleId          String
+  role            Role      @relation(fields: [roleId], references: [id])
+
+  name            String
+  phone           String
+  email           String?
+  passwordHash    String
+  active          Boolean   @default(true)
+
+  // Employment / salary
+  joinedOn           DateTime? @db.Date
+  monthlySalary      Decimal?  @db.Decimal(12, 2)
+  workingHoursPerDay Decimal   @default(9) @db.Decimal(4, 2)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  invoicesCreated Invoice[]          @relation("InvoiceCreatedBy")
+  invoicesVoided  Invoice[]          @relation("InvoiceVoidedBy")
+  attendances     Attendance[]
+  expenses        Expense[]
+  incomes         Income[]
+  stockMovements  StockMovement[]
+  salaryPayments  SalaryPayment[]    @relation("StaffSalaryPayments")
+  salaryPaid      SalaryPayment[]    @relation("RecordedBy")
+  leavesRequested LeaveRequest[]     @relation("LeaveRequester")
+  leavesReviewed  LeaveRequest[]     @relation("LeaveReviewer")
+  servicesCreated ServiceJob[]       @relation("ServiceCreatedBy")
+  servicesAssigned ServiceJob[]      @relation("ServiceTech")
+  stockAuditsStarted StockAudit[]    @relation("StockAuditStartedBy")
+  stockAuditItemsMarked StockAuditItem[] @relation("StockAuditMarkedBy")
+  partnerRequested PartnerLink[]     @relation("PartnerRequestedBy")
+  partnerApproved  PartnerLink[]     @relation("PartnerApprovedBy")
+  partnerRevoked   PartnerLink[]     @relation("PartnerRevokedBy")
+  purchasesCreated Purchase[]        @relation("PurchaseCreatedBy")
+  supplierPaymentsMade SupplierPayment[] @relation("SupplierPaymentBy")
+  salesReturnsCreated  SalesReturn[]    @relation("SalesReturnCreatedBy")
+  usedIntakesCreated   UsedPhoneIntake[] @relation("UsedIntakeCreatedBy")
+  usedPhonePaymentsBy  UsedPhonePayment[] @relation("UsedIntakePaymentBy")
+  activityLogs         ActivityLog[]
+
+  @@unique([shopId, phone])
+}
+
+// ───────────────────────────────────────────────
+// PRODUCTS & INVENTORY
+// ───────────────────────────────────────────────
+
+enum ProductCategory {
+  PHONE           // serialized (IMEI)
+  COMPUTER        // serialized (serial no)
+  ACCESSORY       // non-serialized
+  SIM
+  REPAIR_SERVICE
+  OTHER
+}
+
+enum PhoneItemStatus {
+  IN_STOCK
+  RESERVED
+  SOLD
+  EXCHANGED_IN     // taken in as exchange (used stock)
+  RETURNED
+  DAMAGED
+}
+
+enum PhoneCondition {
+  NEW
+  USED
+  REFURBISHED
+}
+
+model Product {
+  id          String          @id
+  shopId      String
+  shop        Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  sku         String
+  name        String
+  brand       String?
+  model       String?
+  category    ProductCategory
+  hsnCode     String?         // GST HSN
+  taxRatePct  Decimal         @default(18.0) @db.Decimal(5, 2)
+  unitPrice      Decimal  @db.Decimal(12, 2)  // retail price (to customers)
+  wholesalePrice Decimal? @db.Decimal(12, 2)  // shown to partner shops + used for wholesale billing
+  costPrice      Decimal? @db.Decimal(12, 2)  // purchase price (internal only, never shared)
+  barcode     String?
+  imageUrl    String?
+  isSerialized Boolean        @default(false) // phones/laptops
+  // Default warranty offered with this product, in months. NULL = no warranty.
+  // Snapshotted onto each InvoiceLine at sale time so historical bills are
+  // unaffected if the shop later changes the default.
+  warrantyMonths Int?
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  phoneItems     PhoneItem[]
+  branchStock    BranchStock[]
+  invoiceLines   InvoiceLine[]
+  stockMovements StockMovement[]
+  purchaseItems  PurchaseItem[]
+
+  @@unique([shopId, sku])
+  @@index([shopId, barcode])
+}
+
+// ───────────────────────────────────────────────
+// STOCK AUDIT (daily device roll-call)
+// ───────────────────────────────────────────────
+
+enum StockAuditItemStatus {
+  PENDING      // not yet marked today
+  PRESENT      // verified present
+  MISSING      // expected but not found
+  DAMAGED      // present but damaged
+  EXTRA        // found but not expected in stock
+}
+
+model StockAudit {
+  id            String        @id
+  shopId        String
+  shop          Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  date          DateTime      @db.Date
+  startedById   String
+  startedBy     User          @relation("StockAuditStartedBy", fields: [startedById], references: [id])
+  startedAt     DateTime      @default(now())
+  completedAt   DateTime?
+  notes         String?
+
+  items         StockAuditItem[]
+
+  @@unique([branchId, date])
+  @@index([shopId, date])
+}
+
+model StockAuditItem {
+  id          String               @id
+  auditId     String
+  audit       StockAudit           @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  phoneItemId String
+  phoneItem   PhoneItem            @relation(fields: [phoneItemId], references: [id])
+  status      StockAuditItemStatus @default(PENDING)
+  markedAt    DateTime?
+  markedById  String?
+  markedBy    User?                @relation("StockAuditMarkedBy", fields: [markedById], references: [id])
+  notes       String?
+
+  @@unique([auditId, phoneItemId])
+}
+
+// One row per physical phone/computer (serialized unit)
+model PhoneItem {
+  id          String          @id
+  shopId      String
+  branchId    String
+  branch      Branch          @relation(fields: [branchId], references: [id])
+  productId   String
+  product     Product         @relation(fields: [productId], references: [id])
+
+  imei1       String?
+  imei2       String?
+  serialNo    String?
+  color       String?
+  storageGb   Int?
+  ramGb       Int?
+  condition   PhoneCondition  @default(NEW)
+  status      PhoneItemStatus @default(IN_STOCK)
+
+  purchasePrice Decimal?      @db.Decimal(12, 2)
+  sellingPrice  Decimal?      @db.Decimal(12, 2) // override, else product.unitPrice
+
+  notes       String?
+  soldInvoiceId String?
+  soldInvoice Invoice?        @relation("PhoneSold", fields: [soldInvoiceId], references: [id])
+  exchangeInId String?        @unique
+  exchangeIn  Exchange?       @relation("ExchangeInPhone", fields: [exchangeInId], references: [id])
+  /// Set when the phone was acquired via the standalone "second-hand buy"
+  /// flow (no concurrent sale, just a customer selling their phone).
+  /// Lets the seller-balance carry through after the unit is resold.
+  usedIntakeId String?         @unique
+  usedIntake  UsedPhoneIntake? @relation("UsedIntakePhone", fields: [usedIntakeId], references: [id])
+
+  stockAuditItems StockAuditItem[]
+
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([shopId, imei1])
+  @@index([shopId, imei2])
+  @@index([shopId, serialNo])
+  @@index([shopId, status])
+}
+
+// Non-serialized stock count per branch (accessories, SIMs)
+model BranchStock {
+  id         String  @id
+  branchId   String
+  branch     Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity   Int     @default(0)
+  reorderAt  Int?
+
+  @@unique([branchId, productId])
+}
+
+enum StockMovementType {
+  PURCHASE         // new stock in
+  SALE             // invoice
+  EXCHANGE_IN
+  EXCHANGE_OUT
+  TRANSFER_IN
+  TRANSFER_OUT
+  ADJUSTMENT
+  DAMAGE
+  RETURN
+}
+
+model StockMovement {
+  id          String            @id
+  shopId      String
+  shop        Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch            @relation(fields: [branchId], references: [id])
+  productId   String?
+  product     Product?          @relation(fields: [productId], references: [id])
+  phoneItemId String?
+  type        StockMovementType
+  quantity    Int               @default(1)
+  referenceId String?           // invoice id, exchange id etc.
+  notes       String?
+  byUserId    String?
+  byUser      User?             @relation(fields: [byUserId], references: [id])
+  createdAt   DateTime          @default(now())
+
+  @@index([shopId, type])
+  @@index([branchId, createdAt])
+}
+
+// ───────────────────────────────────────────────
+// CUSTOMERS
+// ───────────────────────────────────────────────
+
+model Customer {
+  id         String    @id
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String
+  altPhone   String?
+  email      String?
+  gstin      String?
+  address    String?
+  city       String?
+  pincode    String?
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  invoices   Invoice[]
+  exchanges  Exchange[]
+  serviceJobs ServiceJob[]
+  salesReturns SalesReturn[]
+  usedIntakes UsedPhoneIntake[]
+
+  @@unique([shopId, phone])
+  @@index([shopId, name])
+}
+
+// ───────────────────────────────────────────────
+// INVOICES / BILLING
+// ───────────────────────────────────────────────
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  CREDIT
+  MIXED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  PARTIALLY_PAID
+  CANCELLED
+  REFUNDED
+}
+
+// Per-branch, per-financial-year invoice number counter
+model InvoiceCounter {
+  id          String @id
+  shopId      String
+  shop        Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  fyStart     Int    // e.g. 2025 for FY 2025-26
+  lastNumber  Int    @default(0)
+
+  @@unique([branchId, fyStart])
+}
+
+model Invoice {
+  id          String        @id
+  shopId      String
+  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch        @relation(fields: [branchId], references: [id])
+
+  invoiceNo   String        // formatted: e.g. "KCH01/25-26/0042"
+  fyStart     Int
+  seqNumber   Int
+
+  customerId  String?
+  customer    Customer?     @relation(fields: [customerId], references: [id])
+  customerNameCache String? // snapshot for walk-in
+
+  status      InvoiceStatus @default(ISSUED)
+  paymentMode PaymentMode   @default(CASH)
+
+  subtotal    Decimal       @db.Decimal(12, 2)
+  discount    Decimal       @default(0) @db.Decimal(12, 2)
+  cgst        Decimal       @default(0) @db.Decimal(12, 2)
+  sgst        Decimal       @default(0) @db.Decimal(12, 2)
+  igst        Decimal       @default(0) @db.Decimal(12, 2)
+  roundOff    Decimal       @default(0) @db.Decimal(8, 2)
+  total       Decimal       @db.Decimal(12, 2)
+  amountPaid  Decimal       @default(0) @db.Decimal(12, 2)
+
+  notes       String?
+  createdById String
+  createdBy   User          @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+
+  // Void / cancellation provenance — set when status flips to CANCELLED.
+  voidedAt    DateTime?
+  voidedById  String?
+  voidedBy    User?         @relation("InvoiceVoidedBy", fields: [voidedById], references: [id])
+  voidReason  String?
+
+  issuedAt    DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  lines       InvoiceLine[]
+  phonesSold  PhoneItem[]   @relation("PhoneSold")
+  exchange    Exchange?
+  payments    Payment[]
+  returns     SalesReturn[]
+
+  @@unique([branchId, fyStart, seqNumber])
+  @@index([shopId, issuedAt])
+  @@index([shopId, invoiceNo])
+}
+
+model InvoiceLine {
+  id          String   @id
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  phoneItemId String?  // if serialized
+
+  description String
+  hsnCode     String?
+  quantity    Decimal  @default(1) @db.Decimal(10, 3)
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  discount    Decimal  @default(0) @db.Decimal(12, 2)
+  taxRatePct  Decimal  @default(0) @db.Decimal(5, 2)
+  taxAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  lineTotal   Decimal  @db.Decimal(12, 2)
+  // Warranty in months, snapshotted from Product.warrantyMonths at sale time
+  // (or overridden per-line — e.g. dealer warranty differs from brand).
+  warrantyMonths Int?
+
+  returnItems SalesReturnItem[]
+}
+
+model Payment {
+  id        String      @id
+  invoiceId String
+  invoice   Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Decimal     @db.Decimal(12, 2)
+  mode      PaymentMode
+  reference String?     // UPI txn id / card last 4
+  paidAt    DateTime    @default(now())
+}
+
+// ───────────────────────────────────────────────
+// SALES RETURNS  (post-sale customer returns / refunds)
+// ───────────────────────────────────────────────
+// One SalesReturn = a single return event against a single original invoice.
+// Multiple lines from the original invoice can be returned together. Each
+// returned line's restock flag controls whether stock is given back to the
+// shop (default true; set false if the item came back damaged / unsellable).
+
+enum SalesReturnReason {
+  CHANGE_OF_MIND
+  DEFECTIVE
+  WRONG_ITEM
+  WARRANTY_REPLACEMENT
+  OTHER
+}
+
+model SalesReturn {
+  id          String           @id
+  shopId      String
+  shop        Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch           @relation(fields: [branchId], references: [id])
+
+  /// Original invoice this return is against.
+  invoiceId   String
+  invoice     Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  /// Customer carried over from invoice (cached for quick lookup).
+  customerId  String?
+  customer    Customer?        @relation(fields: [customerId], references: [id])
+  customerNameCache String?
+
+  returnNo    String           // formatted: "KCH01/RET/25-26/0007"
+  fyStart     Int
+  seqNumber   Int
+
+  totalRefund Decimal          @db.Decimal(12, 2)
+  refundMode  PaymentMode      @default(CASH)
+  reason      SalesReturnReason @default(CHANGE_OF_MIND)
+  notes       String?
+
+  createdById String
+  createdBy   User             @relation("SalesReturnCreatedBy", fields: [createdById], references: [id])
+
+  createdAt   DateTime         @default(now())
+
+  items       SalesReturnItem[]
+
+  /// Optionally auto-logged Expense entry — created when the cashier
+  /// confirmed the "log refund as Expense?" prompt. Null otherwise.
+  refundExpenseId String?  @unique
+  refundExpense   Expense? @relation("ReturnRefundExpense", fields: [refundExpenseId], references: [id])
+
+  @@unique([branchId, fyStart, seqNumber])
+  @@index([shopId, createdAt])
+  @@index([shopId, invoiceId])
+}
+
+model SalesReturnItem {
+  id              String   @id
+  returnId        String
+  return          SalesReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  /// Original invoice line being returned.
+  invoiceLineId   String
+  invoiceLine     InvoiceLine @relation(fields: [invoiceLineId], references: [id], onDelete: Restrict)
+
+  productId       String?
+  /// Specific phone unit (when serialized) — flips back to IN_STOCK when restock=true.
+  phoneItemId     String?
+
+  quantity        Decimal  @default(1) @db.Decimal(10, 3)
+  refundAmount    Decimal  @db.Decimal(12, 2)
+  /// True (default): increment branch stock / mark phone IN_STOCK.
+  /// False: damaged or destroyed — money refunded but stock stays gone.
+  restock         Boolean  @default(true)
+}
+
+// ───────────────────────────────────────────────
+// EXCHANGE TRACKING
+// ───────────────────────────────────────────────
+// Handles all 3 flows: straight swap / customer pays extra / shop refunds
+
+model Exchange {
+  id              String    @id
+  shopId          String
+  shop            Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invoiceId       String    @unique
+  invoice         Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customerId      String?
+  customer        Customer? @relation(fields: [customerId], references: [id])
+
+  // Phone taken IN from customer
+  oldBrand        String
+  oldModel        String
+  oldImei1        String?
+  oldImei2        String?
+  oldCondition    PhoneCondition @default(USED)
+  oldValuation    Decimal   @db.Decimal(12, 2)  // agreed value given to customer
+  oldNotes        String?
+
+  // Phone sold OUT (references the serialized unit from inventory)
+  newPhoneItemId  String?   // null if they buy non-phone item
+
+  // Price difference: positive = customer pays extra; negative = shop refunds
+  priceDifference Decimal   @db.Decimal(12, 2)
+
+  // Once we accept the old phone, create a PhoneItem for used stock
+  inboundPhoneItem PhoneItem? @relation("ExchangeInPhone")
+
+  /// When the exchange involved refunding cash to the customer (their old
+  /// phone was worth more than the new one) the cashier can choose to
+  /// record that refund as an Expense entry. If they say "yes", we link it
+  /// here so the books stay reconciled and the refund shows up in monthly
+  /// expense reports.
+  refundExpenseId String?  @unique
+  refundExpense   Expense? @relation("ExchangeRefundExpense", fields: [refundExpenseId], references: [id])
+
+  createdAt       DateTime  @default(now())
+}
+
+// ───────────────────────────────────────────────
+// SECOND-HAND PHONE PURCHASES  (no concurrent sale)
+// ───────────────────────────────────────────────
+// Customer walks in and sells their phone to the shop, full stop. The shop
+// adds it to used stock to resell later. Three settlement models:
+//
+//   IMMEDIATE_FULL — shop pays the agreed price right away
+//   PARTIAL        — shop pays some now, owes the rest to the seller
+//   ON_RESALE      — shop pays nothing now; pays the seller only after
+//                    the unit is resold (consignment-style)
+//
+// A PhoneItem is created in the same transaction so the unit immediately
+// shows up in inventory and can be sold via the normal billing flow.
+
+enum UsedIntakeTerm {
+  IMMEDIATE_FULL
+  PARTIAL
+  ON_RESALE
+}
+
+enum UsedIntakeStatus {
+  /// Money is still owed to the seller (and/or the unit hasn't been resold).
+  OPEN
+  /// Seller has been fully paid out.
+  SETTLED
+  /// Deal cancelled before any movement; PhoneItem also marked DAMAGED.
+  CANCELLED
+}
+
+model UsedPhoneIntake {
+  id          String           @id
+  shopId      String
+  shop        Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String
+  branch      Branch           @relation(fields: [branchId], references: [id])
+
+  intakeNo    String           // formatted: "KCH01/UPB/25-26/0007"
+  fyStart     Int
+  seqNumber   Int
+
+  /// Existing customer record if the seller is already in our DB.
+  customerId  String?
+  customer    Customer?        @relation(fields: [customerId], references: [id])
+  /// Walk-in seller name + phone snapshots (used when customerId is null).
+  sellerName  String
+  sellerPhone String
+
+  brand       String
+  model       String
+  imei1       String?
+  imei2       String?
+  serialNo    String?
+  color       String?
+  storageGb   Int?
+  ramGb       Int?
+  condition   PhoneCondition   @default(USED)
+  notes       String?
+
+  agreedPrice Decimal          @db.Decimal(12, 2)
+  amountPaid  Decimal          @default(0) @db.Decimal(12, 2)
+  term        UsedIntakeTerm   @default(IMMEDIATE_FULL)
+  status      UsedIntakeStatus @default(OPEN)
+
+  /// PhoneItem created when the unit was taken in. Null only if the deal
+  /// was cancelled or the row hasn't been linked yet.
+  phoneItem   PhoneItem?       @relation("UsedIntakePhone")
+
+  createdById String
+  createdBy   User             @relation("UsedIntakeCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  payments    UsedPhonePayment[]
+
+  @@unique([branchId, fyStart, seqNumber])
+  @@index([shopId, status])
+  @@index([shopId, createdAt])
+}
+
+/// Each row is a payment from the SHOP TO THE SELLER. Captures
+/// initial advance + every later instalment until the intake is SETTLED.
+model UsedPhonePayment {
+  id          String   @id
+  intakeId    String
+  intake      UsedPhoneIntake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  amount      Decimal  @db.Decimal(12, 2)
+  mode        PaymentMode
+  reference   String?
+  notes       String?
+  paidById    String
+  paidBy      User     @relation("UsedIntakePaymentBy", fields: [paidById], references: [id])
+  paidAt      DateTime @default(now())
+
+  /// Optional auto-logged Expense entry for this payout.
+  expenseId   String?  @unique
+  expense     Expense? @relation("UsedPhonePaymentExpense", fields: [expenseId], references: [id])
+
+  @@index([intakeId, paidAt])
+}
+
+// ───────────────────────────────────────────────
+// EXPENSES & INCOME
+// ───────────────────────────────────────────────
+
+model Expense {
+  id         String   @id
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  category   String   // "Rent", "Electricity", "Salary", "Purchase", "Refund", etc.
+  amount     Decimal  @db.Decimal(12, 2)
+  paymentMode PaymentMode @default(CASH)
+  note       String?
+  spentAt    DateTime @default(now())
+  byUserId   String
+  byUser     User     @relation(fields: [byUserId], references: [id])
+  createdAt  DateTime @default(now())
+
+  // ── Auto-link back-relations ──────────────────────────────
+  // Each is set when the corresponding source row's "log as Expense?"
+  // prompt was confirmed. They're optional — most Expense rows are
+  // created manually by the owner and have all of these as null.
+  exchange       Exchange?         @relation("ExchangeRefundExpense")
+  salesReturn    SalesReturn?      @relation("ReturnRefundExpense")
+  usedPhonePayment UsedPhonePayment? @relation("UsedPhonePaymentExpense")
+  salaryPayment  SalaryPayment?    @relation("SalaryPaymentExpense")
+  purchaseAdvance Purchase?        @relation("PurchaseAdvanceExpense")
+  supplierPayment SupplierPayment? @relation("SupplierPaymentExpense")
+
+  @@index([shopId, spentAt])
+}
+
+model Income {
+  id         String   @id
+  shopId     String
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  category   String   // "Repair", "Service Charge", "Other"
+  amount     Decimal  @db.Decimal(12, 2)
+  paymentMode PaymentMode @default(CASH)
+  note       String?
+  receivedAt DateTime @default(now())
+  byUserId   String
+  byUser     User     @relation(fields: [byUserId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([shopId, receivedAt])
+}
+
+// ───────────────────────────────────────────────
+// STAFF ATTENDANCE
+// ───────────────────────────────────────────────
+
+model Attendance {
+  id         String    @id
+  shopId     String
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch    @relation(fields: [branchId], references: [id])
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  date       DateTime  @db.Date
+  checkInAt  DateTime?
+  checkOutAt DateTime?
+  checkInLat Float?
+  checkInLng Float?
+  checkOutLat Float?
+  checkOutLng Float?
+  note       String?
+
+  @@unique([userId, date])
+  @@index([shopId, date])
+}
+
+// ───────────────────────────────────────────────
+// SALARY PAYMENTS
+// ───────────────────────────────────────────────
+
+enum SalaryPaymentMode {
+  CASH
+  UPI
+  BANK_TRANSFER
+  OTHER
+}
+
+model SalaryPayment {
+  id         String            @id
+  shopId     String
+  userId     String             // the staff being paid
+  user       User              @relation("StaffSalaryPayments", fields: [userId], references: [id], onDelete: Cascade)
+  period     String            // "YYYY-MM" e.g. "2026-04"
+  amount     Decimal           @db.Decimal(12, 2)
+  mode       SalaryPaymentMode @default(CASH)
+  reference  String?
+  notes      String?
+  paidAt     DateTime          @default(now())
+  byUserId   String?
+  byUser     User?             @relation("RecordedBy", fields: [byUserId], references: [id])
+  createdAt  DateTime          @default(now())
+
+  /// Optional auto-logged Expense entry for this salary payment.
+  expenseId  String?           @unique
+  expense    Expense?          @relation("SalaryPaymentExpense", fields: [expenseId], references: [id])
+
+  @@index([shopId, userId, period])
+  @@index([shopId, paidAt])
+}
+
+// ───────────────────────────────────────────────
+// LEAVE REQUESTS
+// ───────────────────────────────────────────────
+
+enum LeaveType {
+  CASUAL
+  SICK
+  HALF_DAY
+  UNPAID
+  EMERGENCY
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveRequest {
+  id         String      @id
+  shopId     String
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType  LeaveType
+  startDate  DateTime    @db.Date
+  endDate    DateTime    @db.Date
+  reason     String
+  status     LeaveStatus @default(PENDING)
+  reviewedById String?
+  reviewer   User?       @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+  reviewedAt DateTime?
+  reviewNote String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([shopId, status])
+  @@index([userId, createdAt])
+}
+
+// ───────────────────────────────────────────────
+// SERVICE / REPAIR TRACKING
+// ───────────────────────────────────────────────
+
+enum ServiceDeviceType {
+  PHONE
+  LAPTOP
+  DESKTOP
+  TABLET
+  PRINTER
+  OTHER
+}
+
+enum ServiceStatus {
+  RECEIVED
+  IN_DIAGNOSIS
+  WAITING_FOR_PARTS
+  IN_REPAIR
+  READY_FOR_PICKUP
+  DELIVERED
+  CANCELLED
+}
+
+model ServiceCounter {
+  id         String @id
+  shopId     String
+  shop       Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  fyStart    Int
+  lastNumber Int    @default(0)
+
+  @@unique([branchId, fyStart])
+}
+
+model ServiceJob {
+  id                 String            @id
+  shopId             String
+  shop               Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId           String
+  branch             Branch            @relation(fields: [branchId], references: [id])
+
+  jobNumber          String            // "KCH01/SRV/25-26/0042"
+  fyStart            Int
+  seqNumber          Int
+
+  customerId         String?
+  customer           Customer?         @relation(fields: [customerId], references: [id])
+  customerNameCache  String?           // snapshot in case customer was walk-in
+  customerPhoneCache String?
+
+  deviceType         ServiceDeviceType
+  deviceBrand        String?
+  deviceModel        String?
+  serialOrImei       String?           // IMEI or serial
+  accessories        String?           // charger, case etc. given with the device
+
+  issueDescription   String            // what customer reports
+  diagnosis          String?           // what tech finds
+  actionTaken        String?           // repair done
+
+  status             ServiceStatus     @default(RECEIVED)
+
+  submittedAt        DateTime          @default(now())
+  expectedReturnAt   DateTime?
+  completedAt        DateTime?
+  deliveredAt        DateTime?
+
+  estimatedCost      Decimal?          @db.Decimal(12, 2)
+  actualCost         Decimal?          @db.Decimal(12, 2)
+  advancePaid        Decimal           @default(0) @db.Decimal(12, 2)
+
+  technicianId       String?
+  technician         User?             @relation("ServiceTech", fields: [technicianId], references: [id])
+  createdById        String
+  createdBy          User              @relation("ServiceCreatedBy", fields: [createdById], references: [id])
+
+  notes              String?
+
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@unique([branchId, fyStart, seqNumber])
+  @@index([shopId, status])
+  @@index([shopId, submittedAt])
+}
+
+// ───────────────────────────────────────────────
+// PARTNER NETWORK (shop-to-shop stock visibility)
+// ───────────────────────────────────────────────
+
+enum PartnerStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  REVOKED
+}
+
+model PartnerLink {
+  id             String        @id
+  // Shop whose stock is being shared (the one granting access)
+  ownerShopId    String
+  ownerShop      Shop          @relation("StockSharedOut", fields: [ownerShopId], references: [id], onDelete: Cascade)
+  // Shop that can view the stock
+  viewerShopId   String
+  viewerShop     Shop          @relation("StockSharedIn", fields: [viewerShopId], references: [id], onDelete: Cascade)
+
+  status         PartnerStatus @default(PENDING)
+  requestMessage String?
+
+  requestedById  String
+  requestedBy    User          @relation("PartnerRequestedBy", fields: [requestedById], references: [id])
+  requestedAt    DateTime      @default(now())
+
+  approvedById   String?
+  approvedBy     User?         @relation("PartnerApprovedBy", fields: [approvedById], references: [id])
+  approvedAt     DateTime?
+
+  revokedById    String?
+  revokedBy      User?         @relation("PartnerRevokedBy", fields: [revokedById], references: [id])
+  revokedAt      DateTime?
+  revokedSide    String?       // 'OWNER' or 'VIEWER'
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([ownerShopId, viewerShopId])
+  @@index([ownerShopId, status])
+  @@index([viewerShopId, status])
+}
+
+// ───────────────────────────────────────────────
+// SUPPLIERS / PURCHASES (wholesale stock sourcing)
+// ───────────────────────────────────────────────
+
+model Supplier {
+  id          String   @id
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name        String
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  city        String?
+  gstin       String?
+  category    String?  // e.g. "Phones", "Accessories", "Computers"
+  notes       String?
+  active      Boolean  @default(true)
+  // Carried-forward balance (what you owed before using the app).
+  openingBalance Decimal @default(0) @db.Decimal(12, 2)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  purchases   Purchase[]
+  payments    SupplierPayment[]
+
+  @@unique([shopId, name])
+  @@index([shopId, phone])
+}
+
+model Purchase {
+  id                  String    @id
+  shopId              String
+  shop                Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId            String
+  branch              Branch    @relation(fields: [branchId], references: [id])
+  supplierId          String
+  supplier            Supplier  @relation(fields: [supplierId], references: [id])
+
+  supplierInvoiceNo   String?
+  supplierInvoiceDate DateTime? @db.Date
+
+  subtotal            Decimal   @default(0) @db.Decimal(12, 2)
+  taxAmount           Decimal   @default(0) @db.Decimal(12, 2)
+  discount            Decimal   @default(0) @db.Decimal(12, 2)
+  total               Decimal   @db.Decimal(12, 2)
+  amountPaid          Decimal   @default(0) @db.Decimal(12, 2)
+
+  notes               String?
+  receivedAt          DateTime  @default(now())
+  createdById         String
+  createdBy           User      @relation("PurchaseCreatedBy", fields: [createdById], references: [id])
+
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  items               PurchaseItem[]
+  payments            SupplierPayment[]
+
+  /// Optional auto-logged Expense entry for the advance/initial payment
+  /// made when this Purchase was first recorded. Subsequent SupplierPayment
+  /// rows have their own `expenseId`.
+  advanceExpenseId    String?  @unique
+  advanceExpense      Expense? @relation("PurchaseAdvanceExpense", fields: [advanceExpenseId], references: [id])
+
+  @@index([shopId, receivedAt])
+  @@index([supplierId])
+}
+
+model PurchaseItem {
+  id          String   @id
+  purchaseId  String
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  // Optional link to a Product if the shop wants to match purchase with inventory.
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  description String   // free text, e.g. "iPhone 15 128GB Blue"
+  quantity    Decimal  @default(1) @db.Decimal(10, 3)
+  unitCost    Decimal  @db.Decimal(12, 2)
+  lineTotal   Decimal  @db.Decimal(12, 2)
+  notes       String?
+}
+
+enum SupplierPaymentMode {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+}
+
+model SupplierPayment {
+  id          String              @id
+  shopId      String
+  shop        Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  supplierId  String
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  // Optional: payment against a specific purchase. Null = general payment.
+  purchaseId  String?
+  purchase    Purchase?           @relation(fields: [purchaseId], references: [id])
+
+  amount      Decimal             @db.Decimal(12, 2)
+  mode        SupplierPaymentMode @default(CASH)
+  reference   String?
+  notes       String?
+  paidAt      DateTime            @default(now())
+
+  byUserId    String
+  byUser      User                @relation("SupplierPaymentBy", fields: [byUserId], references: [id])
+  createdAt   DateTime            @default(now())
+
+  /// Optional auto-logged Expense entry for this supplier payment.
+  expenseId   String?             @unique
+  expense     Expense?            @relation("SupplierPaymentExpense", fields: [expenseId], references: [id])
+
+  @@index([shopId, paidAt])
+  @@index([supplierId])
+}
+
+// ───────────────────────────────────────────────
+// SYNC SUPPORT (offline devices)
+// ───────────────────────────────────────────────
+
+/// Persisted, hashed refresh tokens. We store a SHA-256 hash of the JWT (not
+/// the JWT itself) so a DB leak doesn't expose live sessions. Each refresh
+/// rotates: the old row is marked revoked and a new one is created. Logout
+/// or password change should bulk-revoke a user's tokens.
+model RefreshToken {
+  id          String   @id @default(cuid())
+  /// SHA-256 hex of the JWT — unique so we can revoke + dedupe.
+  tokenHash   String   @unique
+  /// Owner principal: either a shop User.id or a PlatformUser.id.
+  /// We don't FK across both tables; `subjectKind` disambiguates.
+  subjectId   String
+  subjectKind String   // 'shop' | 'platform'
+  /// Optional metadata for audit / forced revoke ("logout from all devices").
+  userAgent   String?
+  ip          String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  /// When the token was rotated/replaced (NULL = still valid).
+  revokedAt   DateTime?
+  /// If rotated, the new token replacing it (forensics for replay detection).
+  replacedById String?
+
+  @@index([subjectId, subjectKind])
+  @@index([expiresAt])
+}
+
+model SyncLog {
+  id          String   @id @default(cuid())
+  deviceId    String
+  userId      String?
+  entity      String   // "Invoice", "Expense", etc.
+  entityId    String
+  operation   String   // "create" | "update" | "delete"
+  payload     Json
+  appliedAt   DateTime @default(now())
+  status      String   @default("APPLIED") // APPLIED | CONFLICT | REJECTED
+  conflictReason String?
+
+  @@index([deviceId, appliedAt])
+}
+
+// ───────────────────────────────────────────────
+// ACTIVITY / AUDIT LOG
+// ───────────────────────────────────────────────
+//
+// Single source of truth for "who did what, when". Owners use this to
+// investigate suspicious activity (huge discounts, voided bills, stock
+// going missing) and as a per-staff productivity log.
+
+enum ActivityKind {
+  // Sales
+  INVOICE_CREATE
+  INVOICE_VOID
+  INVOICE_REPRINT
+  EXCHANGE_CREATE
+  RETURN_CREATE
+  // Discounts
+  UNUSUAL_DISCOUNT
+  // Stock
+  STOCK_AUDIT_OPEN
+  STOCK_AUDIT_CLOSE
+  STOCK_MISMATCH
+  STOCK_ADJUSTMENT
+  // Cash flow
+  EXPENSE_CREATE
+  EXPENSE_DELETE
+  INCOME_CREATE
+  INCOME_DELETE
+  PURCHASE_CREATE
+  SUPPLIER_PAYMENT
+  USED_PHONE_PAYMENT
+  SALARY_PAYMENT
+  // People
+  STAFF_CREATE
+  STAFF_DEACTIVATE
+  ROLE_CHANGE
+  PASSWORD_CHANGE
+  LOGIN
+  // Branches & shop
+  BRANCH_CREATE
+  BRANCH_ENTER
+  BRANCH_EXIT
+  SETTINGS_CHANGE
+  // Catch-all
+  OTHER
+}
+
+enum ActivitySeverity {
+  INFO
+  WARN
+  ALERT
+}
+
+model ActivityLog {
+  id          String           @id
+  shopId      String
+  shop        Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  branchId    String?
+  branch      Branch?          @relation(fields: [branchId], references: [id])
+  userId      String?
+  user        User?            @relation(fields: [userId], references: [id])
+  kind        ActivityKind
+  severity    ActivitySeverity @default(INFO)
+
+  /// e.g. "Invoice", "Product", "Expense" — null for shop-wide events.
+  entityType  String?
+  /// The Prisma id of the affected row.
+  entityId    String?
+
+  /// Plain-English one-liner the UI can show without formatting.
+  summary     String
+
+  /// Optional JSON blob for richer detail (amounts, before/after, etc.).
+  detail      Json?
+
+  createdAt   DateTime         @default(now())
+
+  @@index([shopId, createdAt])
+  @@index([shopId, severity, createdAt])
+  @@index([userId, createdAt])
+  @@index([shopId, kind, createdAt])
+}
+
+// ───────────────────────────────────────────────
+// WHATSAPP BUSINESS API
+// ───────────────────────────────────────────────
+//
+// Multi-tenant model: every shop *can* send via the platform's central
+// WABA (mode = SHARED, default) OR have its own dedicated number (mode
+// = DEDICATED, configured by a platform admin). Each outbound message
+// is logged to `WhatsAppMessage` for delivery tracking + per-shop
+// usage / billing.
+
+enum WhatsAppMode {
+  SHARED       // uses platform-wide credentials
+  DEDICATED    // shop-specific phoneNumberId / accessToken
+}
+
+enum WhatsAppMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+/// Singleton row holding the platform-wide Meta Cloud API credentials.
+/// Only Super Admins can edit this. Tokens stored encrypted-at-rest is
+/// the long-term goal; for now they live in plain TEXT and rely on
+/// DB-level access controls.
+model WhatsAppPlatformConfig {
+  id                  String   @id @default("singleton")
+  /// Whether the central WABA is reachable / enabled at all. When
+  /// false, every shop in SHARED mode has WhatsApp effectively off.
+  enabled             Boolean  @default(false)
+  /// Meta WABA fields — see Meta Cloud API docs.
+  phoneNumberId       String?
+  businessAccountId   String?
+  accessToken         String?
+  /// Random string we set in Meta's webhook config + check on every
+  /// inbound GET verify call.
+  webhookVerifyToken  String?
+  /// Per-second throttle for the central account (Meta's tier limit).
+  rateLimitPerSecond  Int      @default(20)
+  updatedAt           DateTime @updatedAt
+  updatedById         String?
+}
+
+/// Per-shop WhatsApp setup. Created lazily on first send.
+model WhatsAppShopConfig {
+  id                String       @id
+  shopId            String       @unique
+  shop              Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  /// Default SHARED — uses the platform's central WABA. DEDICATED —
+  /// uses the dedicated phoneNumberId / accessToken below.
+  mode              WhatsAppMode @default(SHARED)
+  enabled           Boolean      @default(true)
+
+  /// Filled when mode = DEDICATED.
+  phoneNumberId     String?
+  businessAccountId String?
+  accessToken       String?
+
+  /// Per-event opt-ins. When false, that event-type never fires a
+  /// WhatsApp message regardless of central config.
+  notifyInvoice         Boolean @default(true)
+  notifyPayment         Boolean @default(true)
+  notifyReturn          Boolean @default(true)
+  notifyServiceStatus   Boolean @default(true)
+  notifyOwnerAlerts     Boolean @default(true)
+  notifyDailyDigest     Boolean @default(false)
+  /// Marketing requires explicit opt-in (Meta rule).
+  notifyMarketing       Boolean @default(false)
+
+  /// Owner phone (with country code, no +) used for alert pings and
+  /// owner-only digests. Falls back to Shop.ownerPhone if blank.
+  ownerPhoneOverride    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages WhatsAppMessage[]
+}
+
+/// Audit + status log for every outbound message attempt. New rows are
+/// QUEUED, then transition through SENT (Meta returned wamid) →
+/// DELIVERED → READ via the webhook.
+model WhatsAppMessage {
+  id            String                 @id
+  shopId        String
+  shop          Shop                   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopConfigId  String
+  shopConfig    WhatsAppShopConfig     @relation(fields: [shopConfigId], references: [id], onDelete: Cascade)
+
+  /// E.164-without-plus, e.g. "919876543210".
+  recipient     String
+  /// Friendly identifier for the customer — usually `customer.name`
+  /// or "walk-in".
+  recipientName String?
+  /// Empty for ad-hoc text messages, set to template name for
+  /// transactional sends (e.g. "invoice_ready").
+  templateName  String?
+  /// Free-form message kind for filtering / billing (INVOICE, ALERT,
+  /// MARKETING, etc.). Mirrors event type.
+  category      String                 @default("OTHER")
+
+  /// Snapshot of body actually sent (with substitutions applied).
+  bodyPreview   String
+
+  status        WhatsAppMessageStatus  @default(QUEUED)
+  /// Meta's whatsapp message id (wamid.XXX). Set after successful send.
+  wamid         String?
+  /// Last error code/text returned by Meta or our HTTP client.
+  errorCode     String?
+  errorMessage  String?
+  /// Number of send attempts (we retry once on transient 5xx).
+  attempts      Int                    @default(0)
+
+  createdAt     DateTime               @default(now())
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  failedAt      DateTime?
+
+  /// Optional relation to the entity that triggered the message.
+  entityType    String?
+  entityId      String?
+
+  @@index([shopId, createdAt])
+  @@index([shopId, status, createdAt])
+  @@index([wamid])
+}
+
+/// Pre-registered Meta templates. Vybix ships defaults; super-admin can
+/// register additional ones once they're approved by Meta.
+model WhatsAppTemplate {
+  id          String   @id @default(cuid())
+  /// Meta template name (lowercase + underscores), e.g. "invoice_ready".
+  name        String   @unique
+  /// Meta language code, e.g. "en", "en_US", "ml".
+  language    String   @default("en")
+  /// MARKETING / UTILITY / AUTHENTICATION (Meta categories).
+  category    String   @default("UTILITY")
+  /// Plain body with {{1}}, {{2}} placeholders — used for the preview
+  /// only. Real send uses Meta's variable substitution.
+  body        String
+  /// Variable order documentation: "customer_name, invoice_no, amount".
+  variables   String[] @default([])
+  /// PENDING / APPROVED / REJECTED / PAUSED on Meta.
+  metaStatus  String   @default("APPROVED")
+  enabled     Boolean  @default(true)
+  isSystem    Boolean  @default(false) // shipped-with-Vybix template
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ───────────────────────────────────────────────
+// SUBSCRIPTION / BILLING
+// ───────────────────────────────────────────────
+
+enum ShopPlan {
+  GROWTH       // ₹299 / mo  · 2 users · 1 branch
+  BUSINESS     // ₹699 / mo  · 5 users · 3 branches
+  ENTERPRISE   // ₹1,399 / mo · unlimited
+}
+
+enum WhatsAppAddon {
+  NONE
+  BASIC        // bundled FREE on Business+ ; ₹99 / mo for Growth
+  PRO          // bundled FREE on Enterprise ; ₹249 / mo for Growth+Business
+  ADVANCED     // ₹499 / mo on top of any plan
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
+}
+
+/// Singleton holding the platform's Razorpay credentials. Super-Admin
+/// switches between TEST and LIVE here. We never put secrets in env
+/// vars so they can be rotated without redeploying.
+model RazorpayConfig {
+  id            String   @id @default("singleton")
+  enabled       Boolean  @default(false)
+  /// 'TEST' | 'LIVE' — the active credential set.
+  mode          String   @default("TEST")
+  testKeyId     String?
+  testKeySecret String?
+  liveKeyId     String?
+  liveKeySecret String?
+  /// Used by the webhook to verify Razorpay signatures.
+  webhookSecret String?
+  /// Default callback URL after checkout — Razorpay redirects here.
+  callbackUrl   String?
+  updatedAt     DateTime @updatedAt
+  updatedById   String?
+}
+
+/// Per-shop custom pricing override. Lets Super-Admin grant a discount
+/// or a fixed promotional price to a specific shop. Pricing resolver
+/// applies whichever offer is active at the moment of quoting / paying.
+enum ShopOfferKind {
+  PERCENT_OFF      // value = 25 → 25% off list price
+  FLAT_OFF         // value = 200 → ₹200 off list price
+  FIXED_PRICE      // value = 199 → final price IS ₹199 (overrides list)
+}
+
+model ShopOffer {
+  id          String        @id @default(cuid())
+  shopId      String        @unique
+  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  kind        ShopOfferKind
+  /// Interpretation depends on `kind`. See enum docs.
+  value       Decimal       @db.Decimal(12, 2)
+  /// Whether the offer applies to PLAN price, WhatsApp ADDON price, or BOTH.
+  appliesToPlan      Boolean @default(true)
+  appliesToWhatsApp  Boolean @default(false)
+  /// Optional expiry — null = permanent (until removed).
+  expiresAt   DateTime?
+  /// Free-form note for the platform admin's reference.
+  note        String?
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+enum BillingPaymentStatus {
+  CREATED            // order created, no payment yet
+  AUTHORISED         // money on hold (rare with Payment Links)
+  CAPTURED           // success
+  FAILED
+  REFUNDED
+}
+
+/// Receipt of every billing payment (or attempt) for a shop. Drives
+/// the billing history view + the 3-day refund window.
+model BillingPayment {
+  id              String                @id
+  shopId          String
+  shop            Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  /// Razorpay's order_id (rzp_order_xxx) or payment_link_id.
+  razorpayOrderId String                @unique
+  razorpayPaymentId String?             @unique
+  status          BillingPaymentStatus  @default(CREATED)
+  /// What the customer is buying.
+  targetPlan      ShopPlan
+  targetCycle     BillingCycle
+  /// What the customer is paying right now (after pro-rata + credits + offer).
+  amount          Decimal               @db.Decimal(12, 2)
+  /// Snapshot of how the amount was built — for receipts and disputes.
+  breakdown       Json?
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  refundAmount    Decimal?              @db.Decimal(12, 2)
+  refundReason    String?
+  errorMessage    String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([shopId, createdAt])
+}
+

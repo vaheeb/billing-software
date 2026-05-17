@@ -1,0 +1,117 @@
+﻿[
+    {
+        "Name":  "login OK",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "refresh token returned",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "access token returned",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "first refresh succeeds",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "rotation returned NEW refresh token",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "replay of old refresh rejected (expect 401)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "after replay attempt, even the rotated token is killed (expect 401)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "logout 200",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "refresh after logout rejected",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "logout-everywhere 200",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "session A killed",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "session B killed (everywhere)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "distinct subject ids",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "/me without token = 401",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "/me with garbage token = 401",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "/branches with bad-sig = 401",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "stock audit: bogus itemId rejected (4xx not 200)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "X-Content-Type-Options = nosniff  (got \u0027nosniff\u0027)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "X-Frame-Options = DENY            (got \u0027DENY\u0027)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "X-DNS-Prefetch-Control present    (got \u0027off\u0027)",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "platform admin create with 3-char pwd rejected (400)",
+        "Result":  "PASS",
+        "Detail":  "got 400"
+    },
+    {
+        "Name":  "login brute-force gets 429 within 12 tries",
+        "Result":  "PASS",
+        "Detail":  ""
+    },
+    {
+        "Name":  "oversize body rejected (4xx)",
+        "Result":  "PASS",
+        "Detail":  ""
+    }
+]

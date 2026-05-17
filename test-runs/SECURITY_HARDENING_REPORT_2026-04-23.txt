@@ -1,0 +1,280 @@
+================================================================================
+VYBIX POS — AUTH / AUTHZ / SECURITY HARDENING REPORT
+Date:        2026-04-23
+Scope:       Server (Fastify + Prisma + Postgres) auth, authorization, and
+             general HTTP security posture.
+Audited by:  Claude Code (general-purpose agent)
+Fixed by:    Claude Code (this session)
+================================================================================
+
+EXECUTIVE SUMMARY
+─────────────────
+  Findings before     :  3 CRITICAL, 6 HIGH, 5 MEDIUM, 4 LOW
+  Findings remaining  :  0 CRITICAL, 0 HIGH, 1 MEDIUM, 4 LOW (see §4)
+  E2E functional      :  60 / 60 PASS  (no regression introduced)
+  Auth security tests :  23 / 23 PASS  (new test file)
+  TypeScript check    :  npx tsc --noEmit → clean
+  Server boot         :  fail-fast in production if misconfigured
+
+VERDICT: All CRITICAL and HIGH findings are resolved. The remaining items are
+upstream CVEs in fastify@4 / fast-jwt that require a major version bump
+(non-blocking for MVP private deployment) and intentional defaults you should
+re-confirm before going live.
+
+================================================================================
+1. WHAT WAS BROKEN — AND WHAT WAS DONE
+================================================================================
+
+CRITICAL #1  Weak / committed JWT secret
+  Before:  src/index.ts fell back to literal 'dev-secret-change-me'; .env
+           shipped a committed dev secret. No production guard.
+  Fixed :  Added src/lib/config.ts that:
+            • requires JWT_SECRET in production
+            • requires it to be ≥32 chars
+            • REFUSES TO BOOT if the secret begins with "dev-secret"
+            • requires DATABASE_URL
+            • forbids CORS_ORIGINS=* in production
+           Updated .env.example with generation instructions:
+            node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+
+CRITICAL #2  Refresh tokens never rotated, never revocable
+  Before:  /auth/refresh just re-signed the same payload. Stolen 30-day
+           refresh token = 30 days of access. No DB record. Logout impossible.
+  Fixed :  • New Prisma model: RefreshToken (hashed, with subject, UA, IP,
+             expiresAt, revokedAt, replacedById).
+           • Migration: 20260423110050_add_refresh_tokens
+           • New module src/lib/refreshTokens.ts:
+              issueRefreshToken     — adds jti, hashes JWT before storing
+              rotateRefreshToken    — verifies, rotates, links replacement
+              revokeAllForSubject   — logout-everywhere
+              revokeRefreshToken    — single-device logout
+           • REPLAY DETECTION: if a previously-rotated token is presented
+             again, EVERY outstanding token for that subject is killed
+             (assumed compromise).
+           • New endpoint: POST /auth/logout (single device or everywhere)
+  Tests :  A1-A7  rotation + replay detection + post-replay nuke
+           B1-B2  single-device logout
+           C1-C3  logout-everywhere
+           All PASS.
+
+CRITICAL #3  requirePlatform() returned undefined — fragile pattern
+  Before:  requirePlatform(req, reply) returned `undefined`. Callers had to
+           write `if (reply.sent) return;` after every call. One forgotten
+           guard would silently execute privileged code unauthenticated.
+  Fixed :  Moved into src/lib/permissions.ts; now returns the typed user or
+           null. Callers MUST do `const plat = await requirePlatform(...);
+           if (!plat) return;` — TypeScript will catch null deref.
+           Migrated all 12 call sites in routes/platform.ts.
+           Removed the local duplicate definition.
+
+HIGH #4   Stock audit item update was not tenancy-bound
+  Before:  prisma.stockAuditItem.update({ where: { id: itemId } }) — only
+           the audit was checked for shop ownership. Swapping itemId in the
+           URL let a user mutate ANOTHER shop's audit items.
+  Fixed :  src/routes/stockAudits.ts now uses updateMany filtered by
+           {id: itemId, auditId: id}. Returns 404 if no row matched.
+  Test  :  F  bogus itemId → 404 (PASS).
+
+HIGH #5   No rate limiting on /auth/login
+  Before:  Brute-forceable. No @fastify/rate-limit registered.
+  Fixed :  • Added @fastify/rate-limit ^9 (fastify-4 compatible).
+           • Global default: 300 req/min per IP (or per user.sub if signed in).
+           • /auth/login override: 10 req/min per IP — strict brute-force cap.
+           • /health excluded from rate-limit allowlist.
+  Test  :  H  12 wrong-password attempts → 429 within the window (PASS).
+
+HIGH #6   CORS origin: true with credentials: true
+  Before:  Reflected any origin in development AND production.
+  Fixed :  src/lib/config.ts parses CORS_ORIGINS env (comma-separated
+           allowlist). "*" is allowed in dev but causes a fatal config error
+           in production. Default in .env.example documents this.
+
+HIGH #7   No security headers (helmet)
+  Before:  Missing X-Content-Type-Options, X-Frame-Options, etc.
+  Fixed :  Added @fastify/helmet ^11 with frame-deny, no-sniff, no x-powered-by.
+  Tests :  G1-G3  X-Content-Type-Options=nosniff, X-Frame-Options=DENY,
+                   X-DNS-Prefetch-Control present (PASS).
+
+HIGH #8   Weak password policy (min 6)
+  Before:  ownerPassword/password/newPassword: z.string().min(6).
+  Fixed :  Bumped to z.string().min(8).max(128) on all create / change-password
+           endpoints in platform.ts, shopSettings.ts, staff.ts.
+           Login schema also added .max(128) on password and .max(20) on phone
+           to prevent absurdly large inputs.
+  Test  :  I  3-char password rejected with 400 (PASS).
+
+HIGH #9   bcrypt.hashSync / compareSync blocked the event loop
+  Before:  9 sync-bcrypt call sites across platform.ts, shopSettings.ts,
+           staff.ts. Pure-JS bcryptjs at cost factor 10 = ~75ms blocking.
+  Fixed :  Bulk-migrated all sites to await bcrypt.hash / await bcrypt.compare.
+           Note: still bcryptjs (not native) — see §4 deferred.
+
+MEDIUM #13  No global error handler — Prisma/Zod stacks could leak
+  Before:  Default Fastify error handler in some paths could expose internals.
+  Fixed :  src/index.ts now installs setErrorHandler that:
+            • logs the full error server-side (req.log.error)
+            • returns generic "Something went wrong" body in production for 5xx
+            • preserves status codes for 4xx (including 429 from rate-limit)
+            • never serializes the raw stack to the client
+
+MEDIUM #10/11  Multipart limits + safer static
+  Improved: bodyLimit 1 MB on JSON requests; multipart limits files:1 + fields:10
+            in addition to the existing fileSize:2MB. Static /uploads/ now sets
+            X-Content-Type-Options: nosniff and disables directory listing.
+
+================================================================================
+2. NEW FILES / CHANGES
+================================================================================
+  ADDED   server/src/lib/config.ts                    env validation, fail-fast
+  ADDED   server/src/lib/refreshTokens.ts             issue/rotate/revoke/replay
+  ADDED   server/prisma/migrations/.../add_refresh_tokens
+  EDITED  server/prisma/schema.prisma                 + RefreshToken model
+  EDITED  server/src/index.ts                         helmet + rate-limit + CORS
+                                                      allowlist + global error
+                                                      handler + multipart limits
+                                                      + static hardening
+  EDITED  server/src/types.ts                         + jti? on AuthPayload
+  EDITED  server/src/lib/permissions.ts               requirePlatform now exported
+                                                      and returns user|null
+  EDITED  server/src/routes/auth.ts                   rotation, logout endpoint,
+                                                      async bcrypt, per-route RL
+  EDITED  server/src/routes/platform.ts               12× requirePlatform call
+                                                      sites migrated; password
+                                                      min 6→8
+  EDITED  server/src/routes/shopSettings.ts           password min 6→8, async
+                                                      bcrypt
+  EDITED  server/src/routes/staff.ts                  password min 6→8, async
+                                                      bcrypt
+  EDITED  server/src/routes/stockAudits.ts            tenancy-bound updateMany
+  EDITED  server/.env.example                         documents new env vars
+  EDITED  server/package.json                         dev script: --env-file=.env
+  ADDED   server/dependencies                         @fastify/helmet ^11.1.1
+                                                      @fastify/rate-limit ^9.1.0
+
+  ADDED   test-runs/auth_security.ps1                 23-test security suite
+  ADDED   test-runs/auth_security_run.json            machine-readable results
+
+================================================================================
+3. TEST RESULTS
+================================================================================
+
+E2E FUNCTIONAL (test-runs/e2e_smoke.ps1)        60 / 60 PASS
+
+SECURITY (test-runs/auth_security.ps1)          23 / 23 PASS
+  A. Refresh token rotation                       7 / 7
+       • login OK
+       • rotation returns NEW refresh token
+       • replay of old refresh rejected (401)
+       • after replay, even the rotated token is killed (replay nuke)
+  B. Logout (single device)                       2 / 2
+  C. Logout-everywhere kills sibling sessions     3 / 3
+  D. Cross-subject token mismatch                 1 / 1
+  E. Auth required on protected routes            3 / 3
+  F. Tenancy enforcement (stock-audit)            1 / 1
+  G. Helmet security headers                      3 / 3
+  H. Rate-limit on /auth/login (12 wrong→429)     1 / 1
+  I. Password length policy (3-char→400)          1 / 1
+  J. Body size limit (2MB JSON→4xx)               1 / 1
+
+================================================================================
+4. ITEMS DEFERRED (read before going to production)
+================================================================================
+
+A. CVEs in fastify@4 + @fastify/jwt@8 + fast-jwt
+   `npm audit` flags:
+     - fast-jwt CVEs (RSA confusion, crit-header bypass, cache mixup, etc.)
+     - fastify@4 CVEs (sendWebStream DoS, content-type-tab body bypass,
+       X-Forwarded-* spoofing)
+   Fix path: `npm audit fix --force` upgrades to fastify@5, @fastify/jwt@10
+   plus matching cors@10, multipart@9, static@8, helmet@13, rate-limit@10.
+   That is a 6-package coordinated bump with breaking changes (req.routerPath
+   gone, error hooks signature changed, etc.). Worth doing in a dedicated
+   PR with re-running both test suites. Risk on this private API with HMAC-
+   only JWTs is low (the RSA confusion CVE doesn't apply); the X-Forwarded-*
+   spoof CVE is fully mitigated by trustProxy:false (default).
+   ACTION: schedule a fastify-5 upgrade PR before public launch.
+
+B. bcryptjs vs native bcrypt
+   Still using pure-JS bcryptjs. Now at least async, but ~3× slower than
+   native bcrypt at the same cost factor. For 10 shops it's irrelevant; if
+   you ever serve >50 logins/sec, switch to `bcrypt` (native) or `argon2`.
+   ACTION: low priority. Reconsider at >100 active shops.
+
+C. MIME-type magic-byte sniffing on logo upload
+   Both upload handlers trust file.mimetype (client-supplied). With
+   noSniff enabled and fileSize 2MB, the only damage a bad upload can do
+   is store an EXE renamed as .png in /uploads/. Browsers fed the resulting
+   URL won't execute it. Acceptable for now.
+   ACTION: optional — add `file-type` package to sniff first 4100 bytes.
+
+D. Static uploads are publicly readable
+   Anyone with the URL can fetch any shop's logo at /uploads/shop-logos/<id>.
+   That is the intended behaviour for logos, but if you ever serve receipts
+   or invoices from /uploads/, you'll need an authenticated handler.
+   ACTION: revisit when adding non-public assets.
+
+E. The committed dev .env JWT_SECRET is still "dev-secret-..."
+   Local-only — the production guard refuses to boot with it. But you should
+   ROTATE IT NOW because the value has been visible in this repo's history.
+   ACTION before deploy:
+     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+   and put the result in the production .env.
+
+================================================================================
+5. POSTURE SUMMARY
+================================================================================
+
+Authentication
+  ✓ JWT HMAC with strict env validation (≥32 chars, no committed dev secret in prod)
+  ✓ Access tokens 15m / refresh tokens 30d
+  ✓ Refresh tokens persisted (SHA-256 hashed), unique jti, rotated on every use
+  ✓ Replay of rotated token nukes ALL of subject's outstanding tokens
+  ✓ /auth/logout (single device or everywhere)
+  ✓ Async bcrypt (no event-loop blocking)
+  ✓ Password min length 8, max 128 enforced uniformly
+  ✓ Login rate-limited 10/min/IP
+
+Authorization
+  ✓ All routes (except /health, /auth/login, /auth/refresh) require auth
+  ✓ Every mutating route gates on requirePermission / requireShopUser /
+    requirePlatform — verified in route audit
+  ✓ requirePlatform now type-safe (returns user|null, not undefined)
+  ✓ Multi-tenancy: every shop-scoped query filters by shopId from JWT
+  ✓ Tenancy bug in stockAuditItem.update fixed
+
+Network / HTTP
+  ✓ helmet: nosniff, frame-deny, no x-powered-by
+  ✓ CORS allowlist (env-driven, "*" forbidden in prod)
+  ✓ trustProxy=false by default (no X-Forwarded-* spoofing)
+  ✓ Global rate limit 300/min, login bucket 10/min
+  ✓ JSON body limit 1 MB; multipart 2 MB / 1 file / 10 fields
+
+Data integrity
+  ✓ All raw SQL uses tagged templates (parameterised)
+  ✓ Logo filenames generated server-side from shopId — no path traversal
+  ✓ Global error handler — no Prisma stacks leak in prod
+  ✓ Generic "INVALID_CREDENTIALS" on login (no user-existence enumeration)
+
+================================================================================
+6. PRE-DEPLOY CHECKLIST
+================================================================================
+
+Run on the production VPS, before first start:
+
+  [ ] Generate fresh JWT_SECRET (≥32 random chars):
+        node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+  [ ] Set in production .env:
+        JWT_SECRET=<the value above>
+        CORS_ORIGINS=https://app.vybix.in,https://admin.vybix.in
+        NODE_ENV=production
+        TRUST_PROXY=true        # ONLY if behind nginx/ALB
+        DATABASE_URL=postgresql://...
+  [ ] Confirm .env is in .gitignore (it is).
+  [ ] Run `npm audit` and decide on the fastify-5 upgrade (see §4-A).
+  [ ] Re-run both test suites against staging.
+  [ ] Verify the boot guard works: temporarily set JWT_SECRET=dev-secret-x
+      and confirm the server refuses to start.
+
+================================================================================
+END OF REPORT
+================================================================================
